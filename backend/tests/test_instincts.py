@@ -1,5 +1,5 @@
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -17,7 +17,7 @@ def clear_instincts():
 
 @pytest.mark.asyncio
 async def test_create_instinct():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.post(
             "/api/instincts",
             json={
@@ -54,7 +54,7 @@ async def test_create_instinct():
 
 @pytest.mark.asyncio
 async def test_list_instincts():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create an instinct first
         await client.post("/api/instincts", json={
             "name": "Test Instinct",
@@ -75,7 +75,7 @@ async def test_list_instincts():
 
 @pytest.mark.asyncio
 async def test_get_instinct():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         create_resp = await client.post("/api/instincts", json={
             "name": "Get Test",
             "description": "Test get",
@@ -94,14 +94,14 @@ async def test_get_instinct():
 
 @pytest.mark.asyncio
 async def test_get_instinct_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.get("/api/instincts/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_update_instinct():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         create_resp = await client.post("/api/instincts", json={
             "name": "Original",
             "description": "Original desc",
@@ -124,7 +124,7 @@ async def test_update_instinct():
 
 @pytest.mark.asyncio
 async def test_update_instinct_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.put("/api/instincts/00000000-0000-0000-0000-000000000000", json={
             "name": "Updated"
         })
@@ -133,7 +133,7 @@ async def test_update_instinct_not_found():
 
 @pytest.mark.asyncio
 async def test_delete_instinct():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         create_resp = await client.post("/api/instincts", json={
             "name": "To Delete",
             "description": "Will be deleted",
@@ -152,14 +152,14 @@ async def test_delete_instinct():
 
 @pytest.mark.asyncio
 async def test_delete_instinct_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.delete("/api/instincts/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_match():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create an instinct that matches "error" level
         await client.post("/api/instincts", json={
             "name": "Error Handler",
@@ -208,7 +208,7 @@ async def test_evaluate_instincts_match():
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_no_match():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "Error Handler",
             "description": "Handles errors",
@@ -237,7 +237,7 @@ async def test_evaluate_instincts_no_match():
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_disabled():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "Disabled Handler",
             "description": "Disabled",
@@ -263,7 +263,7 @@ async def test_evaluate_instincts_disabled():
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_priority_order():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Low priority instinct
         await client.post("/api/instincts", json={
             "name": "Low Priority",
@@ -298,7 +298,7 @@ async def test_evaluate_instincts_priority_order():
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_contains_operator():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "Contains Test",
             "description": "Tests contains",
@@ -329,7 +329,7 @@ async def test_evaluate_instincts_contains_operator():
 
 @pytest.mark.asyncio
 async def test_evaluate_instincts_numeric_operators():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "High Value",
             "description": "Handles high values",
@@ -371,7 +371,7 @@ async def test_evaluate_instincts_numeric_operators():
 @pytest.mark.asyncio
 async def test_evaluate_instincts_starts_with():
     """Test STARTS_WITH condition operator."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "Starts With Test",
             "description": "Tests starts_with",
@@ -403,7 +403,7 @@ async def test_evaluate_instincts_starts_with():
 @pytest.mark.asyncio
 async def test_evaluate_instincts_ends_with():
     """Test ENDS_WITH condition operator."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         await client.post("/api/instincts", json={
             "name": "Ends With Test",
             "description": "Tests ends_with",
