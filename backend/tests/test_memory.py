@@ -1,5 +1,5 @@
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -8,7 +8,7 @@ from app.main import app
 
 @pytest.mark.asyncio
 async def test_create_memory():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.post(
             "/api/memory",
             json={
@@ -31,7 +31,7 @@ async def test_create_memory():
 
 @pytest.mark.asyncio
 async def test_list_memories():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a memory first
         await client.post("/api/memory", json={
             "key": "mem1",
@@ -49,7 +49,7 @@ async def test_list_memories():
 
 @pytest.mark.asyncio
 async def test_get_memory():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a memory
         create_resp = await client.post("/api/memory", json={
             "key": "mem2",
@@ -67,14 +67,14 @@ async def test_get_memory():
 
 @pytest.mark.asyncio
 async def test_get_memory_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.get("/api/memory/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_update_memory():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a memory
         create_resp = await client.post("/api/memory", json={
             "key": "mem3",
@@ -98,7 +98,7 @@ async def test_update_memory():
 
 @pytest.mark.asyncio
 async def test_update_memory_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.put(
             "/api/memory/00000000-0000-0000-0000-000000000000",
             json={"key": "newkey"}
@@ -108,7 +108,7 @@ async def test_update_memory_not_found():
 
 @pytest.mark.asyncio
 async def test_delete_memory():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a memory
         create_resp = await client.post("/api/memory", json={
             "key": "mem_to_delete",
@@ -127,6 +127,6 @@ async def test_delete_memory():
 
 @pytest.mark.asyncio
 async def test_delete_memory_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.delete("/api/memory/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404

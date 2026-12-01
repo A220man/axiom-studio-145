@@ -1,5 +1,5 @@
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -8,7 +8,7 @@ from app.main import app
 
 @pytest.mark.asyncio
 async def test_create_skill():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.post(
             "/api/skills",
             json={
@@ -31,7 +31,7 @@ async def test_create_skill():
 
 @pytest.mark.asyncio
 async def test_list_skills():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a skill first
         await client.post("/api/skills", json={
             "name": "JavaScript",
@@ -51,7 +51,7 @@ async def test_list_skills():
 
 @pytest.mark.asyncio
 async def test_get_skill():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a skill
         create_resp = await client.post("/api/skills", json={
             "name": "Rust",
@@ -71,14 +71,14 @@ async def test_get_skill():
 
 @pytest.mark.asyncio
 async def test_get_skill_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.get("/api/skills/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_update_skill():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a skill
         create_resp = await client.post("/api/skills", json={
             "name": "Go",
@@ -102,7 +102,7 @@ async def test_update_skill():
 
 @pytest.mark.asyncio
 async def test_update_skill_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.put(
             "/api/skills/00000000-0000-0000-0000-000000000000",
             json={"name": "Test"}
@@ -112,7 +112,7 @@ async def test_update_skill_not_found():
 
 @pytest.mark.asyncio
 async def test_delete_skill():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         # Create a skill
         create_resp = await client.post("/api/skills", json={
             "name": "Delete Me",
@@ -133,6 +133,6 @@ async def test_delete_skill():
 
 @pytest.mark.asyncio
 async def test_delete_skill_not_found():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.delete("/api/skills/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404

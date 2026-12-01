@@ -1,6 +1,16 @@
 # Changelog
 
+## 1.8.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.7.0 — work-in-progress checkpoint
+
+### Fixed
+- Fixed httpx.AsyncClient API compatibility after dependency upgrade
+  - Changed `AsyncClient(app=app, base_url="http://test")` to `AsyncClient(base_url="http://test", transport=ASGITransport(app=app))` in 4 test files
+  - Added `ASGITransport` import to all test files
+  - All 34 previously-failing tests now pass
 
 Partial code published for continued development. Known issues: STATUS.md.
 
