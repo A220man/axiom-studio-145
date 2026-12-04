@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 from uuid import UUID
 from typing import List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 
 from ..models.memory import (
     Memory,
@@ -43,7 +43,7 @@ async def update_memory(memory_id: UUID, memory_data: MemoryUpdate) -> Memory:
     update_data = memory_data.model_dump(exclude_unset=True)
     if update_data:
         updated = memory.model_copy(update=update_data)
-        updated.updated_at = datetime.utcnow()
+        updated.updated_at = datetime.now(timezone.utc)
         _memories[memory_id] = updated
         return updated
     return memory
