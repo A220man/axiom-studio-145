@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 from uuid import UUID
 from typing import List
-from datetime import datetime
+from datetime import datetime, timezone
 
 from ..models.skill import Skill, SkillCreate, SkillUpdate, SkillList
 
@@ -38,7 +38,7 @@ async def update_skill(skill_id: UUID, skill_data: SkillUpdate) -> Skill:
     update_data = skill_data.model_dump(exclude_unset=True)
     if update_data:
         updated = skill.model_copy(update=update_data)
-        updated.updated_at = datetime.utcnow()
+        updated.updated_at = datetime.now(timezone.utc)
         _skills[skill_id] = updated
         return updated
     return skill
