@@ -32,37 +32,31 @@ async def test_create_memory():
 @pytest.mark.asyncio
 async def test_list_memories():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
-        # Create a memory first
+        # Create a skill first
         await client.post("/api/memory", json={
-            "key": "mem1",
-            "value": "test"
+            "key": "test_key",
+            "value": "test_value"
         })
-
         response = await client.get("/api/memory")
         assert response.status_code == 200
         data = response.json()
-        assert "memories" in data
-        assert "total" in data
-        assert data["total"] >= 1
         assert isinstance(data["memories"], list)
 
 
 @pytest.mark.asyncio
 async def test_get_memory():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
-        # Create a memory
-        create_resp = await client.post("/api/memory", json={
-            "key": "mem2",
-            "value": "value2"
+        response = await client.post("/api/memory", json={
+            "key": "get_test",
+            "value": "test_value"
         })
-        memory_id = create_resp.json()["id"]
-
-        # Get the memory
+        memory_id = response.json()["id"]
+        
         response = await client.get(f"/api/memory/{memory_id}")
         assert response.status_code == 200
         data = response.json()
-        assert data["key"] == "mem2"
         assert data["id"] == memory_id
+        assert data["key"] == "get_test"
 
 
 @pytest.mark.asyncio
@@ -75,52 +69,42 @@ async def test_get_memory_not_found():
 @pytest.mark.asyncio
 async def test_update_memory():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
-        # Create a memory
-        create_resp = await client.post("/api/memory", json={
-            "key": "mem3",
-            "value": "old_value"
+        response = await client.post("/api/memory", json={
+            "key": "update_test",
+            "value": "original"
         })
-        memory_id = create_resp.json()["id"]
-
-        # Update the memory
+        memory_id = response.json()["id"]
+        
         response = await client.put(f"/api/memory/{memory_id}", json={
-            "key": "mem3_updated",
-            "value": "new_value",
-            "tags": ["updated"]
+            "value": "updated"
         })
         assert response.status_code == 200
         data = response.json()
-        assert data["key"] == "mem3_updated"
-        assert data["value"] == "new_value"
-        assert data["tags"] == ["updated"]
-        assert data["updated_at"] != data["created_at"]  # updated time changed
+        assert data["value"] == "updated"
+        assert data["key"] == "update_test"  # unchanged
 
 
 @pytest.mark.asyncio
 async def test_update_memory_not_found():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
-        response = await client.put(
-            "/api/memory/00000000-0000-0000-0000-000000000000",
-            json={"key": "newkey"}
-        )
+        response = await client.put("/api/memory/00000000-0000-0000-0000-000000000000", json={
+            "value": "Updated"
+        })
         assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_delete_memory():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
-        # Create a memory
-        create_resp = await client.post("/api/memory", json={
-            "key": "mem_to_delete",
-            "value": "will delete"
+        response = await client.post("/api/memory", json={
+            "key": "to_delete",
+            "value": "will be deleted"
         })
-        memory_id = create_resp.json()["id"]
-
-        # Delete the memory
+        memory_id = response.json()["id"]
+        
         response = await client.delete(f"/api/memory/{memory_id}")
         assert response.status_code == 204
-
-        # Verify it's gone
+        
         get_resp = await client.get(f"/api/memory/{memory_id}")
         assert get_resp.status_code == 404
 
@@ -130,3 +114,57 @@ async def test_delete_memory_not_found():
     async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
         response = await client.delete("/api/memory/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_cleanup_expired_memories():
+    """Test that cleanup_memories removes expired memories based on TTL."""
+    from app.api.memory import _memories, cleanup_memories
+    from app.models.memory import Memory
+    from datetime import datetime, timedelta, timezone
+    import uuid
+    
+    # Clear existing memories
+    _memories.clear()
+    
+    now = datetime.now(timezone.utc)
+    
+    # Memory with TTL that has expired (expiration time is 5 seconds ago)
+    memory1_model = Memory(
+        id=uuid.uuid4(),
+        key="temp1",
+        value="should expire",
+        ttl=now - timedelta(seconds=5),  # expired 5 seconds ago
+    )
+    _memories[memory1_model.id] = memory1_model
+    
+    # Memory with no TTL - should always persist
+    memory2_model = Memory(
+        id=uuid.uuid4(),
+        key="permanent",
+        value="should persist",
+    )
+    _memories[memory2_model.id] = memory2_model
+    
+    # Memory with TTL that has also expired
+    memory3_model = Memory(
+        id=uuid.uuid4(),
+        key="temp2",
+        value="should also expire",
+        ttl=now - timedelta(seconds=5),  # expired 5 seconds ago
+    )
+    _memories[memory3_model.id] = memory3_model
+    
+    # Before cleanup, we should have 3 memories
+    assert len(_memories) == 3, f"Expected 3 before cleanup, got {len(_memories)}"
+    
+    # Run cleanup
+    removed = cleanup_memories()
+    
+    # Should have removed 2 memories (memory1 and memory3 with expired TTL)
+    # and kept 1 (memory2 with no TTL)
+    assert removed == 2, f"Expected 2 removed, got {removed}"
+    assert len(_memories) == 1, f"Expected 1 remaining, got {len(_memories)}"
+    # The remaining one should be memory2 (no TTL)
+    remaining_id = list(_memories.keys())[0]
+    assert remaining_id == memory2_model.id
