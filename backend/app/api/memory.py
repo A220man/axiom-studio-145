@@ -15,6 +15,27 @@ router = APIRouter(prefix="/memory", tags=["memory"])
 _memories: Dict[UUID, Memory] = {}
 
 
+def cleanup_memories() -> int:
+    """Remove expired memories based on TTL.
+    
+    Returns the number of memories removed.
+    Note: ttl is treated as an absolute expiration time, not a duration.
+    """
+    now = datetime.now(timezone.utc)
+    removed = 0
+    to_remove = []
+    
+    for memory_id, memory in _memories.items():
+        if memory.ttl is not None and memory.ttl <= now:
+            to_remove.append(memory_id)
+            removed += 1
+    
+    for memory_id in to_remove:
+        del _memories[memory_id]
+    
+    return removed
+
+
 @router.post("", response_model=Memory, status_code=status.HTTP_201_CREATED)
 async def create_memory(memory_data: MemoryCreate) -> Memory:
     memory = Memory(**memory_data.model_dump())
