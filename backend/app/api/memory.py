@@ -56,6 +56,15 @@ async def get_memory(memory_id: UUID) -> Memory:
     return _memories[memory_id]
 
 
+@router.get('/by-key/{key}', response_model=Memory)
+async def get_memory_by_key(key: str) -> Memory:
+    """Get a memory by its key field."""
+    for memory in _memories.values():
+        if memory.key == key:
+            return memory
+    raise HTTPException(status_code=404, detail='Memory not found')
+
+
 @router.put("/{memory_id}", response_model=Memory)
 async def update_memory(memory_id: UUID, memory_data: MemoryUpdate) -> Memory:
     if memory_id not in _memories:
