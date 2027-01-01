@@ -168,3 +168,32 @@ async def test_cleanup_expired_memories():
     # The remaining one should be memory2 (no TTL)
     remaining_id = list(_memories.keys())[0]
     assert remaining_id == memory2_model.id
+
+
+
+@pytest.mark.asyncio
+async def test_get_memory_by_key():
+    """Test getting a memory by its key field."""
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
+        # Create a memory with a specific key
+        from app.models.memory import MemoryCreate
+        memory = MemoryCreate(key="test_key_123", value="test_value_456")
+        create_resp = await client.post("/api/memory", json=memory.model_dump())
+        assert create_resp.status_code == 201
+        created = create_resp.json()
+        assert created["key"] == "test_key_123"
+
+        # Retrieve by key
+        get_resp = await client.get("/api/memory/by-key/test_key_123")
+        assert get_resp.status_code == 200
+        data = get_resp.json()
+        assert data["key"] == "test_key_123"
+        assert data["value"] == "test_value_456"
+
+
+@pytest.mark.asyncio
+async def test_get_memory_by_key_not_found():
+    """Test getting a memory by a key that doesn't exist returns 404."""
+    async with AsyncClient(base_url="http://test", transport=ASGITransport(app=app)) as client:
+        response = await client.get("/api/memory/by-key/nonexistent_key")
+        assert response.status_code == 404
